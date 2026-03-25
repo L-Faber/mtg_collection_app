@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+
+{% block title %}MTG Collection Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+  <h1 class="h3">La tua collezione</h1>
+  <div class="btn-group" role="group">
+    <form action="{{ url_for('dashboard.refresh_prices') }}" method="post" class="me-2">
+      <button class="btn btn-outline-primary" type="submit">Aggiorna prezzi</button>
+    </form>
+    <form action="{{ url_for('dashboard.import_now') }}" method="post">
+      <button class="btn btn-outline-secondary" type="submit">Importa CSV ora</button>
+    </form>
+  </div>
+</div>
+
+<form class="row g-2 mb-4" method="get">
+  <div class="col-md-3">
+    <label class="form-label" for="name">Nome carta</label>
+    <input type="text" class="form-control" id="name" name="name" value="{{ filters.name or '' }}" />
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="set">Set</label>
+    <select class="form-select" id="set" name="set">
+      <option value="">Tutti</option>
+      {% for set_code in unique_sets %}
+        <option value="{{ set_code }}" {% if filters.set_code == set_code %}selected{% endif %}>{{ set_code|upper }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="language">Lingua</label>
+    <select class="form-select" id="language" name="language">
+      <option value="">Tutte</option>
+      {% for lang in languages %}
+        <option value="{{ lang }}" {% if filters.language == lang %}selected{% endif %}>{{ lang|upper }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="foil">Foil</label>
+    <select class="form-select" id="foil" name="foil">
+      <option value="">Tutte</option>
+      <option value="true" {% if filters.foil == 'true' %}selected{% endif %}>Solo Foil</option>
+      <option value="false" {% if filters.foil == 'false' %}selected{% endif %}>Solo Non Foil</option>
+    </select>
+  </div>
+  <div class="col-md-2">
+    <label class="form-label" for="sort">Ordina per</label>
+    <select class="form-select" id="sort" name="sort">
+      <option value="name" {% if filters.sort == 'name' %}selected{% endif %}>Nome</option>
+      <option value="set" {% if filters.sort == 'set' %}selected{% endif %}>Set</option>
+      <option value="price" {% if filters.sort == 'price' %}selected{% endif %}>Prezzo</option>
+      <option value="value" {% if filters.sort == 'value' %}selected{% endif %}>Valore</option>
+      <option value="updated" {% if filters.sort == 'updated' %}selected{% endif %}>Ultimo aggiornamento</option>
+    </select>
+  </div>
+  <div class="col-md-1">
+    <label class="form-label" for="direction">Ordine</label>
+    <select class="form-select" id="direction" name="direction">
+      <option value="asc" {% if filters.direction == 'asc' %}selected{% endif %}>Asc</option>
+      <option value="desc" {% if filters.direction == 'desc' %}selected{% endif %}>Desc</option>
+    </select>
+  </div>
+  <div class="col-md-12 d-flex justify-content-end mt-3">
+    <div class="btn-group me-2" role="group">
+      <button type="button" class="btn btn-outline-primary active" id="grid-view-btn" onclick="setView('grid')">
+        <i class="bi bi-grid-3x3-gap"></i> Griglia
+      </button>
+      <button type="button" class="btn btn-outline-primary" id="list-view-btn" onclick="setView('list')">
+        <i class="bi bi-list-ul"></i> Lista
+      </button>
+    </div>
+    <div class="d-flex gap-2">
+      <button type="submit" class="btn btn-primary">Filtra</button>
+      <a href="{{ url_for('dashboard.index') }}" class="btn btn-link">Reset</a>
+    </div>
+  </div>
+</form>
+
+<div class="row mb-4">
+  <div class="col-md-4">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="card-title">Valore totale</h5>
+        <p class="display-6">€ {{ '%.2f' | format(total_value) }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="grid-view" class="cards-view">
+<div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-5 g-3">
+  {% for card in cards %}
+    <div class="col">
+      <div class="card h-100 shadow-sm">
+        {% set preview_src = card.image_large or card.image_small %}
+        {% if preview_src %}
+          <div class="card-image-wrap">
+            <div class="card-image-clip">
+              <a href="https://scryfall.com/card/{{ card.set_code }}/{{ card.collector_number }}" target="_blank" rel="noopener noreferrer">
+                <img src="{{ preview_src }}" class="card-img-top" alt="{{ card.name }}" loading="lazy" decoding="async" />
+              </a>
+            </div>
+            {% if card.image_large %}
+              <div class="card-image-hover">
+                <a href="https://scryfall.com/card/{{ card.set_code }}/{{ card.collector_number }}" target="_blank" rel="noopener noreferrer">
+                  <img src="{{ card.image_large }}" alt="{{ card.name }}" loading="lazy" decoding="async" />
+                </a>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
+        <div class="card-body">
+          <h5 class="card-title">{{ card.name }}</h5>
+          <h6 class="card-subtitle mb-2 text-muted">{{ card.set_code|upper }} #{{ card.collector_number }}</h6>
+          <p class="card-text">
+            Quantità: {{ card.quantity }}<br />
+            Lingua: {{ card.language|upper }}<br />
+            Foil: {{ 'Sì' if card.is_foil else 'No' }}<br />
+            Prezzo attuale: € {{ card.last_price or 'N/A' }}
+          </p>
+          {% if card.notes %}
+            <p class="card-text"><strong>Note:</strong> {{ card.notes }}</p>
+          {% endif %}
+        </div>
+        <div class="card-footer">
+          <small class="text-muted">Aggiornato: {{ card.last_updated.strftime('%Y-%m-%d %H:%M') if card.last_updated else 'N/A' }}</small>
+        </div>
+      </div>
+    </div>
+  {% else %}
+    <div class="col-12">
+    <div class="alert alert-info">Nessuna carta trovata con i filtri attuali.</div>
+    </div>
+  {% endfor %}
+</div>
+</div>
+
+<div id="list-view" class="cards-view" style="display: none;">
+<div class="table-responsive">
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Immagine</th>
+        <th>Nome</th>
+        <th>Set</th>
+        <th>Quantità</th>
+        <th>Lingua</th>
+        <th>Foil</th>
+        <th>Prezzo</th>
+        <th>Ultimo aggiornamento</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for card in cards %}
+        <tr>
+          <td>
+            {% set preview_src = card.image_small or card.image_large %}
+            {% if preview_src %}
+              <div class="card-image-wrap" style="width: 60px; height: 84px;">
+                <div class="card-image-clip" style="aspect-ratio: 654 / 905;">
+                  <a href="https://scryfall.com/card/{{ card.set_code }}/{{ card.collector_number }}" target="_blank" rel="noopener noreferrer">
+                    <img src="{{ preview_src }}" class="card-img-top" alt="{{ card.name }}" loading="lazy" decoding="async" />
+                  </a>
+                </div>
+              </div>
+            {% endif %}
+          </td>
+          <td>
+            <div class="card-name-wrap" style="position: relative; display: inline-block;">
+              <a href="https://scryfall.com/card/{{ card.set_code }}/{{ card.collector_number }}" target="_blank" rel="noopener noreferrer" class="card-name-link">
+                {{ card.name }}
+              </a>
+              {% if card.image_large %}
+                <div class="card-image-hover card-name-hover">
+                  <a href="https://scryfall.com/card/{{ card.set_code }}/{{ card.collector_number }}" target="_blank" rel="noopener noreferrer">
+                    <img src="{{ card.image_large }}" alt="{{ card.name }}" loading="lazy" decoding="async" />
+                  </a>
+                </div>
+              {% endif %}
+            </div>
+          </td>
+          <td>{{ card.set_code|upper }} #{{ card.collector_number }}</td>
+          <td>{{ card.quantity }}</td>
+          <td>{{ card.language|upper }}</td>
+          <td>{{ 'Sì' if card.is_foil else 'No' }}</td>
+          <td>€ {{ card.last_price or 'N/A' }}</td>
+          <td>{{ card.last_updated.strftime('%Y-%m-%d %H:%M') if card.last_updated else 'N/A' }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="8" class="text-center">Nessuna carta trovata con i filtri attuali.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+</div>
+
+{% block scripts %}
+<script>
+function setView(viewType) {
+  const gridView = document.getElementById('grid-view');
+  const listView = document.getElementById('list-view');
+  const gridBtn = document.getElementById('grid-view-btn');
+  const listBtn = document.getElementById('list-view-btn');
+  
+  if (viewType === 'grid') {
+    gridView.style.display = 'block';
+    listView.style.display = 'none';
+    gridBtn.classList.add('active');
+    listBtn.classList.remove('active');
+  } else {
+    gridView.style.display = 'none';
+    listView.style.display = 'block';
+    gridBtn.classList.remove('active');
+    listBtn.classList.add('active');
+  }
+}
+</script>
+{% endblock %}
+
+<div class="mt-5">
+  <h2 class="h4">Variazioni recenti</h2>
+  <table class="table table-striped">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Carta</th>
+        <th>Prezzo precedente</th>
+        <th>Prezzo nuovo</th>
+        <th>%</th>
+        <th>Quantità</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for change in recent_changes %}
+        <tr>
+          <td>{{ change.changed_at.strftime('%Y-%m-%d %H:%M') }}</td>
+          <td>
+  {% set preview_src = change.card.image_large or change.card.image_small %}
+  {% if preview_src %}
+    <div class="card-name-wrap" style="position: relative; display: inline-block;">
+      <a href="https://scryfall.com/card/{{ change.card.set_code }}/{{ change.card.collector_number }}" target="_blank" rel="noopener noreferrer" class="card-name-link">
+        {{ change.card.name }}
+      </a>
+      {% if change.card.image_large %}
+        <div class="card-image-hover card-name-hover">
+          <a href="https://scryfall.com/card/{{ change.card.set_code }}/{{ change.card.collector_number }}" target="_blank" rel="noopener noreferrer">
+            <img src="{{ change.card.image_large }}" alt="{{ change.card.name }}" loading="lazy" decoding="async" />
+          </a>
+        </div>
+      {% endif %}
+    </div>
+  {% else %}
+    {{ change.card.name }}
+  {% endif %}
+</td>
+          <td>{{ change.old_price or 'N/A' }}</td>
+          <td>
+            {{ change.new_price or 'N/A' }}
+            {% if change.old_price and change.new_price %}
+              {% if change.new_price > change.old_price %}
+                <span class="text-success">↑</span>
+              {% elif change.new_price < change.old_price %}
+                <span class="text-danger">↓</span>
+              {% endif %}
+            {% endif %}
+          </td>
+          <td>
+            {% if change.old_price and change.new_price %}
+              {% set percentage = ((change.new_price - change.old_price) / change.old_price * 100) %}
+              {% if percentage > 0 %}
+                <span class="text-success">+{{ "%.1f"|format(percentage) }}%</span>
+              {% elif percentage < 0 %}
+                <span class="text-danger">{{ "%.1f"|format(percentage) }}%</span>
+              {% else %}
+                <span class="text-muted">0.0%</span>
+              {% endif %}
+            {% else %}
+              <span class="text-muted">N/A</span>
+            {% endif %}
+          </td>
+          <td>{{ change.quantity }}</td>
+        </tr>
+      {% else %}
+        <tr>
+          <td colspan="6" class="text-center">Nessuna variazione recente.</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

@@ -1,0 +1,16 @@
+version: '3.8'
+
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./instance:/app/instance
+      - ./delverlens_csv:/app/delverlens_csv
+    env_file:
+      - .env
+    restart: always
+
+# I volumi assicurano che il database e i file CSV rimangano persistenti 
+# anche se il container viene riavviato o aggiornato.
