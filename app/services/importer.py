@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -135,7 +135,7 @@ class CSVImporter:
 
         # Update card properties
         card.quantity = quantity
-        card.last_updated = datetime.utcnow()
+        card.last_updated = datetime.now(timezone.utc)
         card.notes = row.get("Notes") if isinstance(row.get("Notes"), str) else card.notes
 
         # Apply pricing data from Scryfall

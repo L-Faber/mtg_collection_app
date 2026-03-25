@@ -1,6 +1,6 @@
 # MTG Collection App
 
-Applicazione web locale per gestire la collezione di carte *Magic: The Gathering* utilizzando file CSV di DelverLens e l'API di Scryfall.
+Puzzi Applicazione web locale per gestire la collezione di carte *Magic: The Gathering* utilizzando file CSV di DelverLens e l'API di Scryfall.
 
 ## Requisiti
 

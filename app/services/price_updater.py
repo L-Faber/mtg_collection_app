@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 
 from flask import current_app
 
@@ -48,7 +48,7 @@ class PriceUpdater:
                         )
                     )
 
-            card.last_updated = datetime.utcnow()
+            card.last_updated = datetime.now(timezone.utc)
             updated += 1
 
         db.session.commit()
